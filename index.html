@@ -99,28 +99,6 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .acts{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
 .acts span{display:flex;gap:10px}
-.aib{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;border-radius:22px;border:0;background:var(--mag);color:#fff;font-weight:800;font-size:16px}
-.aib svg{width:20px;height:20px}
-#dchat{width:100vw;max-width:100vw;height:100%;max-height:100%;margin:0;border-radius:0;padding:0}
-#dchat .cw{display:flex;flex-direction:column;height:100%;padding:max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}
-#dchat .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:2px solid var(--ink)}
-#msgs{flex:1;overflow-y:auto;padding:14px 0;display:flex;flex-direction:column;gap:10px}
-.m{max-width:86%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
-.m.u{align-self:flex-end;background:var(--ink);color:var(--bg);border-bottom-right-radius:4px}
-.m.a{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
-.m.e{align-self:flex-start;background:transparent;border:2px solid var(--mag);color:var(--ink)}
-.m.t{color:var(--mut);background:transparent;border:0;padding:4px 2px}
-.prop{align-self:stretch;background:var(--sea);border-radius:14px;padding:12px 14px}
-.prop ul{margin:0 0 10px;padding-left:20px}.prop li{margin:2px 0}
-.prop .row3{display:flex;gap:10px;flex-wrap:wrap}
-.prop.done{opacity:.7}
-#cform{display:flex;gap:8px;align-items:flex-end;padding-top:10px;border-top:1px solid var(--line)}
-#cin{flex:1;min-height:48px;max-height:140px;resize:none;font:inherit;font-size:16px;line-height:1.4;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
-#cin:focus{border-color:var(--ink);outline:none}
-.keyset{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:10px}
-.keyset p{margin:0;font-size:15px}.keyset .sm{font-size:14px;color:var(--mut)}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{min-height:40px;padding:0 14px;border-radius:20px;border:2px solid var(--line);background:var(--card);font-size:14px;font-weight:600;text-align:start}
 .toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;transition:transform .25s;width:max-content;max-width:calc(100vw - 24px);z-index:5}
 .toast.on{transform:translateX(-50%) translateY(0)}
 .toast button{flex:none;min-height:40px;border:0;border-radius:10px;padding:0 14px;background:var(--bg);color:var(--ink);font-weight:800}
@@ -138,7 +116,6 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
       <button class="ib" id="prev" aria-label="Previous month">‹</button>
       <b id="month">Month</b>
       <button class="ib" id="next" aria-label="Next month">›</button>
-      <button class="ib" id="chatb2" aria-label="Chat with AI" style="background:var(--mag);color:#fff"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
       <button class="ib" id="setb" aria-label="Income and settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
     </div>
   </div>
@@ -151,7 +128,6 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
     <div class="split" id="split" aria-hidden="true"></div>
     <div class="facts" id="facts"></div>
   </div>
-  <p style="margin:16px 0 0"><button class="aib" id="chatb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>Tell AI your bills</button></p>
   <div class="note" id="note"></div>
   <div class="install hide" id="install"><span>Add this to your Home Screen so your data is kept for good: tap Share, then <b>Add to Home Screen</b>.</span><button class="btn alt" id="instx" style="min-height:40px">Got it</button></div>
 </div></header>
@@ -207,18 +183,11 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
   <h2>Income and settings</h2>
   <label>Monthly take-home pay<input id="s-income" type="number" inputmode="decimal" step="0.01" min="0" required></label>
   <label>Currency<select id="s-cur"></select></label>
-  <div class="bk"><b>AI chat</b><p id="keyinfo">No API key saved.</p><div class="row3"><button type="button" class="btn alt" id="s-key">Remove key</button></div></div>
   <div class="bk"><b>Backup</b><p id="bkinfo">Save a backup file to iCloud Drive or Files, in case you change phones or delete the app.</p>
     <div class="row3"><button type="button" class="btn alt" id="s-back">Save backup</button><button type="button" class="btn alt" id="s-rest">Restore backup</button></div>
     <input type="file" id="s-file" accept=".json,application/json" class="hide"></div>
   <div class="acts"><button type="button" class="btn del" id="s-wipe">Delete all data</button><span><button type="button" class="btn alt" data-close>Cancel</button><button class="btn" value="ok">Save</button></span></div>
 </form></dialog>
-
-<dialog id="dchat"><div class="cw">
-  <div class="ch"><h2 style="font-size:22px">Bill assistant</h2><button class="ib" data-close aria-label="Close chat">✕</button></div>
-  <div id="msgs" aria-live="polite"></div>
-  <form id="cform"><textarea id="cin" rows="1" placeholder="Tell me a bill…" aria-label="Message"></textarea><button class="btn" id="csend">Send</button></form>
-</div></dialog>
 
 <div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tbtn"></button></div>
 
@@ -278,7 +247,7 @@ function render(){
   $('billh').textContent='Bills in '+ymLabel(view,{month:'long'});
   const td=now.getDate();
   if(!Object.keys(S.bills).length){
-    $('bills').innerHTML=`<div class="empty"><p>No bills yet. Add rent, utilities, phone, subscriptions, anything that comes round each month.</p><div class="btns"><button class="btn" data-act="chat">Tell AI your bills</button><button class="btn alt" data-act="addb">Add one yourself</button><button class="btn alt" data-act="seed">Try with examples</button></div></div>`;
+    $('bills').innerHTML=`<div class="empty"><p>No bills yet. Add rent, utilities, phone, subscriptions, anything that comes round each month.</p><div class="btns"><button class="btn" data-act="addb">Add your first bill</button><button class="btn alt" data-act="seed">Try with examples</button></div></div>`;
   }else if(!bills.length){
     $('bills').innerHTML=`<div class="empty"><p>No bills due in ${esc(ymLabel(view))}.</p></div>`;
   }else{
@@ -379,7 +348,7 @@ document.addEventListener('click',e=>{
   const d=t.dataset;
   if(d.paid)togglePaid(d.paid);else if(d.bill)openBill(d.bill);else if(d.goal)openGoal(d.goal);
   else if(d.dep)openDep(d.dep);else if(d.quick){const g=S.goals[d.quick];setDeposit(d.quick,Math.min(num(g.monthly),Math.max(0,num(g.target)-savedUpTo(g,view)))||num(g.monthly))}
-  else if(d.act==='addb')openBill();else if(d.act==='addg')openGoal();else if(d.act==='seed')seed();else if(d.act==='chat')openChat();
+  else if(d.act==='addb')openBill();else if(d.act==='addg')openGoal();else if(d.act==='seed')seed();
 });
 $('addb').onclick=()=>S.ready&&openBill();$('addg').onclick=()=>S.ready&&openGoal();$('setb').onclick=()=>S.ready&&openSet();
 $('prev').onclick=()=>{view=addM(view,-1);render()};$('next').onclick=()=>{view=addM(view,1);render()};
@@ -435,156 +404,8 @@ $('s-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f
   catch(err){toast('That file isn’t a Bill tracker backup.')}};
 $('setb').addEventListener('click',showBk);
 
-/* ---------- AI chat ---------- */
-const KEYK='bt.key';
-const getKey=()=>{try{return localStorage.getItem(KEYK)||''}catch(e){return ''}};
-let sdk=null,hist=[],busy=false;
-const msgs=$('msgs');
-function bubble(cls,text){const d=document.createElement('div');d.className='m '+cls;d.textContent=text;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;return d}
-function showKeyInfo(){const k=getKey();$('keyinfo').textContent=k?'API key saved on this phone, ending in '+k.slice(-4)+'.':'No API key saved. Open the chat to add one.';$('s-key').classList.toggle('hide',!k)}
-$('s-key').onclick=()=>{try{localStorage.removeItem(KEYK)}catch(e){}showKeyInfo();toast('API key removed')};
-$('setb').addEventListener('click',showKeyInfo);
-
-function keyPanel(){
-  msgs.innerHTML='';
-  const d=document.createElement('div');d.className='keyset';
-  d.innerHTML=`<p><b>Connect the AI once.</b> The chat uses Claude, Anthropic's AI. It needs your own Anthropic API key, which stays saved on this phone.</p>
-  <p class="sm">Get a key at <b>console.anthropic.com</b> → API keys → Create key. Each message costs about a cent or two, billed to your Anthropic account.</p>
-  <label>API key<input id="k-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
-  <p class="sm">Privacy: what you type, and your current bill list so the AI can update it, are sent to Anthropic to answer you. Nothing goes to GitHub or anywhere else.</p>
-  <div class="row3" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="k-save">Save key</button><a class="btn alt" href="https://console.anthropic.com/settings/keys" style="display:inline-flex;align-items:center;text-decoration:none">Get a key</a></div>`;
-  msgs.appendChild(d);
-  $('cform').classList.add('hide');
-  $('k-save').onclick=()=>{const v=$('k-key').value.trim();if(!/^sk-ant-/.test(v)){toast('That doesn’t look like an Anthropic key. It starts with sk-ant-');return}
-    try{localStorage.setItem(KEYK,v)}catch(e){toast('Couldn’t save the key');return}startChat()};
-}
-function startChat(){
-  msgs.innerHTML='';hist=[];$('cform').classList.remove('hide');
-  bubble('a','Hi! Tell me your bills in your own words and I’ll fill them in. For example: “Rent 1450 on the 1st, phone 60 on the 18th, car insurance 600 a year in March.” You can also tell me your take-home pay, savings goals, or say things like “I paid the electric bill.”');
-  const c=document.createElement('div');c.className='chips';
-  ['My pay is 4200 a month after tax','I want to save 300 a month for an emergency fund of 6000','I paid rent and the phone bill','What’s left to pay this month?'].forEach(t=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=t;b.onclick=()=>{$('cin').value=t;$('cin').focus()};c.appendChild(b)});
-  msgs.appendChild(c);
-}
-function openChat(){if(!S.ready)return;$('dchat').showModal();if(!getKey())keyPanel();else if(!hist.length)startChat();setTimeout(()=>{if(getKey())$('cin').focus()},50)}
-$('chatb').onclick=openChat;$('chatb2').onclick=openChat;
-
-const ACT=['add_bill','update_bill','delete_bill','mark_paid','mark_unpaid','add_goal','update_goal','delete_goal','log_saving','set_income','set_currency'];
-const SCHEMA={type:'object',additionalProperties:false,required:['reply','actions'],properties:{
-  reply:{type:'string',description:'One or two short plain sentences for the person. No markdown.'},
-  actions:{type:'array',items:{type:'object',additionalProperties:false,
-    required:['type','id','name','amount','day','cat','freq','start','target','monthly','saved','month','currency'],
-    properties:{type:{type:'string',enum:ACT},id:{type:'string'},name:{type:'string'},amount:{type:'number'},day:{type:'integer'},
-      cat:{type:'string',enum:CATS},freq:{type:'string',enum:['monthly','yearly','once']},start:{type:'string'},
-      target:{type:'number'},monthly:{type:'number'},saved:{type:'number'},month:{type:'string'},currency:{type:'string',enum:CURS}}}}}};
-const SYSTEM=`You help someone fill in and update their personal bill tracker app by chatting. Each user message ends with a <current_data> block: today's date, the month they are viewing, their currency, income, bills and savings goals with ids. Use it; never mention ids to them.
-
-Turn what they say into actions:
-- add_bill for each new bill: name (short, capitalised), amount, day (due day 1-31), cat (closest category), freq (monthly unless they say yearly/annual or one-off), start ("YYYY-MM": the viewed month for monthly bills; for yearly bills the next month it is due; for one-off bills the month it is due).
-- If a bill's amount is missing, don't guess: leave it out and ask for it in reply. If only the due day is missing, use day 1 and say so.
-- update_bill / delete_bill / mark_paid / mark_unpaid: use the existing bill's id. mark_paid and mark_unpaid use month (default: the viewed month). For update_bill, send every field with the bill's new full values.
-- add_goal: name, target, monthly (amount to put aside each month), saved (already saved, else 0). update_goal / delete_goal use the goal id; update_goal sends full new values.
-- log_saving: id of the goal, amount saved, month (default the viewed month). It sets that month's amount for the goal.
-- set_income: amount is monthly take-home pay. Convert if needed (weekly ×52/12, every two weeks ×26/12, twice a month ×2, yearly ÷12) and say what you used.
-- set_currency: currency code.
-- For fields an action doesn't use, send "" for strings, 0 for numbers, 1 for day, "Other" for cat, "monthly" for freq and the viewed month's currency for currency.
-- Questions about their money ("what's left to pay?") are answered in reply from current_data with no actions. Free to spend = income − bills due that month − planned monthly savings.
-- Don't repeat an action already reflected in current_data.
-
-reply: one or two short, warm, plain sentences saying what you're about to do or asking what's missing. The app lists the changes for them to confirm, so don't list every item. No markdown, no emoji.`;
-
-function snapshot(){
-  const td=new Date();
-  const bills=Object.values(S.bills).map(b=>({id:b.id,name:b.name,amount:num(b.amount),day:b.day,cat:b.cat,freq:b.freq,start:b.start,paid_months:Object.keys(b.paid||{}).filter(k=>b.paid[k]).sort().slice(-3)}));
-  const goals=Object.values(S.goals).map(g=>({id:g.id,name:g.name,target:num(g.target),monthly:num(g.monthly),saved_total:goalSaved(g),saved_by_month:g.deposits||{}}));
-  return `<current_data>\n${JSON.stringify({today:td.getFullYear()+'-'+pad(td.getMonth()+1)+'-'+pad(td.getDate()),viewing_month:view,currency:S.set.cur||'USD',monthly_income:num(S.set.income),bills,goals})}\n</current_data>`;
-}
-const fm=v=>money(num(v));
-function describe(a){
-  const b=S.bills[a.id],g=S.goals[a.id],mo=a.month?ymLabel(a.month,{month:'long'}):ymLabel(view,{month:'long'});
-  const rep=a.freq==='yearly'?' each year from '+(a.start?ymLabel(a.start,{month:'short',year:'numeric'}):''):a.freq==='once'?' once, in '+(a.start?ymLabel(a.start,{month:'short',year:'numeric'}):''):', monthly';
-  switch(a.type){
-    case 'add_bill':return `Add ${a.name}: ${fm(a.amount)} due on day ${a.day}${rep}`;
-    case 'update_bill':return b?`Change ${b.name}: ${fm(a.amount)} due on day ${a.day}${rep}`:null;
-    case 'delete_bill':return b?`Delete ${b.name}`:null;
-    case 'mark_paid':return b?`Mark ${b.name} paid for ${mo}`:null;
-    case 'mark_unpaid':return b?`Mark ${b.name} not paid for ${mo}`:null;
-    case 'add_goal':return `New goal ${a.name}: ${fm(a.target)}, saving ${fm(a.monthly)} a month`+(a.saved?`, ${fm(a.saved)} saved so far`:'');
-    case 'update_goal':return g?`Change goal ${g.name}: ${fm(a.target)}, ${fm(a.monthly)} a month`:null;
-    case 'delete_goal':return g?`Delete goal ${g.name}`:null;
-    case 'log_saving':return g?`Saved ${fm(a.amount)} to ${g.name} in ${mo}`:null;
-    case 'set_income':return `Set take-home pay to ${fm(a.amount)} a month`;
-    case 'set_currency':return CURS.includes(a.currency)?`Switch currency to ${a.currency}`:null;
-  }return null;
-}
-const validYm=x=>/^\d{4}-(0[1-9]|1[0-2])$/.test(x||'');
-function applyAll(list){
-  let set={...S.set};let n=0;
-  for(const a of list){
-    const b=S.bills[a.id],g=S.goals[a.id],mo=validYm(a.month)?a.month:view;
-    const bill=(base)=>({...base,name:String(a.name||base.name||'Bill').slice(0,60),amount:Math.max(0,num(a.amount)),day:Math.min(31,Math.max(1,Math.round(num(a.day))||1)),cat:CATS.includes(a.cat)?a.cat:'Other',freq:['monthly','yearly','once'].includes(a.freq)?a.freq:'monthly',start:validYm(a.start)?a.start:(base.start||view)});
-    if(a.type==='add_bill')api.putBill(bill({id:uid(),paid:{},created:new Date().toISOString()}));
-    else if(a.type==='update_bill'&&b)api.putBill(bill(b));
-    else if(a.type==='delete_bill'&&b)api.delBill(b.id);
-    else if((a.type==='mark_paid'||a.type==='mark_unpaid')&&b){const p={...(b.paid||{})};if(a.type==='mark_paid')p[mo]=true;else delete p[mo];api.putBill({...b,paid:p})}
-    else if(a.type==='add_goal')api.putGoal({id:uid(),name:String(a.name||'Savings').slice(0,60),target:Math.max(0,num(a.target)),monthly:Math.max(0,num(a.monthly)),start:Math.max(0,num(a.saved)),deposits:{},created:new Date().toISOString()});
-    else if(a.type==='update_goal'&&g)api.putGoal({...g,name:String(a.name||g.name).slice(0,60),target:Math.max(0,num(a.target)),monthly:Math.max(0,num(a.monthly)),start:a.saved?Math.max(0,num(a.saved)):g.start});
-    else if(a.type==='delete_goal'&&g)api.delGoal(g.id);
-    else if(a.type==='log_saving'&&g){const d={...(g.deposits||{})};if(num(a.amount)>0)d[mo]=num(a.amount);else delete d[mo];api.putGoal({...g,deposits:d})}
-    else if(a.type==='set_income')set.income=Math.max(0,num(a.amount));
-    else if(a.type==='set_currency'&&CURS.includes(a.currency))set.cur=a.currency;
-    else continue;
-    n++;
-  }
-  if(set.income!==S.set.income||set.cur!==S.set.cur)api.putSet(set);
-  return n;
-}
-function proposal(list){
-  const items=list.map(a=>({a,t:describe(a)})).filter(x=>x.t);
-  if(!items.length)return;
-  const d=document.createElement('div');d.className='prop';
-  const ul=document.createElement('ul');items.forEach(x=>{const li=document.createElement('li');li.textContent=x.t;ul.appendChild(li)});
-  const row=document.createElement('div');row.className='row3';
-  const ok=document.createElement('button');ok.type='button';ok.className='btn';ok.textContent=items.length>1?`Apply ${items.length} changes`:'Apply';
-  const no=document.createElement('button');no.type='button';no.className='btn alt';no.textContent='Not now';
-  row.append(ok,no);d.append(ul,row);msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
-  const finish=(txt)=>{row.remove();d.classList.add('done');const p=document.createElement('p');p.style.margin='0';p.style.fontWeight='800';p.textContent=txt;d.appendChild(p);hist.push({role:'user',content:'(App note: '+txt+')'});hist.push({role:'assistant',content:'Noted.'})};
-  ok.onclick=()=>{const n=applyAll(items.map(x=>x.a));finish(n?`✓ Done: ${n} change${n>1?'s':''} saved on this phone.`:'Nothing to change.')};
-  no.onclick=()=>finish('Skipped. Nothing was changed.');
-}
-async function send(text){
-  if(busy||!text.trim())return;busy=true;$('csend').disabled=true;
-  bubble('u',text);const wait=bubble('t','Thinking…');
-  try{
-    if(!sdk)sdk=await import('./anthropic-sdk.js');
-    const {Anthropic,jsonSchemaOutputFormat}=sdk;
-    const client=new Anthropic({apiKey:getKey(),dangerouslyAllowBrowser:true});
-    const messages=[...hist,{role:'user',content:text+'\n\n'+snapshot()}];
-    const res=await client.beta.messages.create({
-      model:'claude-opus-5-5',max_tokens:16000,
-      betas:['server-side-fallback-2026-07-01'],fallbacks:'default',
-      system:SYSTEM,output_config:{effort:'low',format:jsonSchemaOutputFormat(SCHEMA)},messages});
-    wait.remove();
-    if(res.stop_reason==='refusal'){bubble('e','Sorry, I can’t help with that one. Try telling me your bills a different way.');return}
-    if(res.stop_reason==='max_tokens'){bubble('e','That was too much in one go. Try sending fewer bills at a time.');return}
-    const txt=res.content.filter(c=>c.type==='text').map(c=>c.text).join('');
-    let out;try{out=JSON.parse(txt)}catch(e){bubble('e','I got a jumbled answer. Please try again.');return}
-    hist.push({role:'user',content:text});hist.push({role:'assistant',content:String(out.reply||'')});
-    bubble('a',String(out.reply||'Here’s what I’ll change.'));
-    proposal(Array.isArray(out.actions)?out.actions:[]);
-  }catch(err){
-    wait.remove();const A=sdk&&sdk.Anthropic;
-    if(A&&err instanceof A.AuthenticationError){bubble('e','Your API key didn’t work. Check it, then save it again.');try{localStorage.removeItem(KEYK)}catch(e){}setTimeout(keyPanel,1200)}
-    else if(A&&err instanceof A.PermissionDeniedError)bubble('e','Your Anthropic account isn’t allowed to use this model. Check your account at console.anthropic.com.');
-    else if(A&&err instanceof A.RateLimitError)bubble('e','Too many messages at once, or your Anthropic credit has run out. Wait a minute, or check your balance at console.anthropic.com.');
-    else if(A&&err instanceof A.BadRequestError&&/credit|balance|billing/i.test(err.message))bubble('e','Your Anthropic account is out of credit. Add some at console.anthropic.com → Billing.');
-    else if(A&&err instanceof A.APIConnectionError)bubble('e','Couldn’t reach the AI. Check your internet connection and try again.');
-    else if(A&&err instanceof A.APIError)bubble('e','The AI service had a problem ('+(err.status||'error')+'). Please try again.');
-    else bubble('e',navigator.onLine?'Something went wrong loading the chat. Please try again.':'You’re offline. The chat needs internet; the rest of the app works without it.');
-  }finally{busy=false;$('csend').disabled=false}
-}
-$('cform').onsubmit=e=>{e.preventDefault();const t=$('cin').value;$('cin').value='';$('cin').style.height='';send(t)};
-$('cin').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(140,e.target.scrollHeight)+'px'});
-$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('cform').requestSubmit()}});
+/* clear any AI key saved by the earlier chat version */
+try{localStorage.removeItem('bt.key')}catch(e){}
 
 /* phone only */
 const desk=!matchMedia('(pointer: coarse)').matches&&innerWidth>900;
