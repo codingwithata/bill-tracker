@@ -93,6 +93,10 @@ input,select{min-height:48px;border-radius:12px;background:var(--bg);border:1px 
   <div class="leftover" id="leftover-box"><span class="leftover-label">Leftover</span><strong id="leftover" class="leftover-total">—</strong><p id="leftover-note">Remaining for food, gas &amp; other spending</p></div>
 </section>
 
+<section class="section" id="private-setup" hidden aria-labelledby="private-setup-title">
+  <div class="panel" style="padding:18px"><h2 id="private-setup-title">Load your budget</h2><p class="subtle" style="margin:8px 0 14px">Use a private setup link or paste your setup code to add your prepared bills.</p><button class="action primary" id="unlock-budget">Load my budget</button></div>
+</section>
+
 <section class="section" aria-labelledby="fixed-title">
   <div class="section-head"><div><h2 id="fixed-title">Monthly bills</h2><p id="fixed-detail" class="subtle"></p></div><button class="action" id="add-bill">+ Add bill</button></div>
   <div class="panel" id="fixed-list"></div>
@@ -108,7 +112,7 @@ input,select{min-height:48px;border-radius:12px;background:var(--bg);border:1px 
   <div class="panel" id="spend-list"></div>
 </section>
 </main>
-<p class="footer">Your budget is saved on this device. · v7</p>
+<p class="footer">Your budget is saved on this device. · v8</p>
 </div>
 
 <dialog id="income-dialog"><form id="income-form" class="dialog-body"><h2>Edit income</h2>
@@ -133,11 +137,15 @@ input,select{min-height:48px;border-radius:12px;background:var(--bg);border:1px 
 <div class="dialog-actions"><button type="button" class="action danger push" id="delete-spend" hidden>Delete</button><button type="button" class="action secondary" data-close>Cancel</button><button class="action primary" type="submit">Save</button></div></form></dialog>
 
 <dialog id="settings-dialog"><div class="dialog-body"><h2>Settings</h2>
-<div class="settings-actions"><button class="menu-button" id="settings-import">Import budget plan <span aria-hidden="true">›</span></button><button class="menu-button" id="refresh-app">Check for updates <span aria-hidden="true">↻</span></button><button class="menu-button" id="save-backup">Save backup <span aria-hidden="true">›</span></button><button class="menu-button" id="restore-backup">Restore backup <span aria-hidden="true">›</span></button></div>
+<div class="settings-actions"><button class="menu-button" id="settings-unlock">Load private budget <span aria-hidden="true">›</span></button><button class="menu-button" id="settings-import">Import budget plan <span aria-hidden="true">›</span></button><button class="menu-button" id="refresh-app">Check for updates <span aria-hidden="true">↻</span></button><button class="menu-button" id="save-backup">Save backup <span aria-hidden="true">›</span></button><button class="menu-button" id="restore-backup">Restore backup <span aria-hidden="true">›</span></button></div>
 <input type="file" id="restore-file" accept=".json,application/json" hidden>
 <p class="hint">Import adds missing bills and income without replacing your saved history. Restore replaces your data from a backup.</p>
 <div class="dialog-actions"><button type="button" class="action primary" data-close>Done</button></div></div></dialog>
 
+<dialog id="unlock-dialog"><form id="unlock-form" class="dialog-body"><h2>Load your budget</h2><p class="hint">Paste your private setup code. Your saved bills and spending will be kept.</p>
+<label>Setup code<input id="unlock-code" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" required></label>
+<p id="unlock-error" class="hint" role="alert" hidden></p>
+<div class="dialog-actions"><button type="button" class="action secondary" data-close>Cancel</button><button class="action primary" id="unlock-submit" type="submit">Load budget</button></div></form></dialog>
 <dialog id="import-dialog"><form id="import-form" class="dialog-body"><h2>Import budget plan</h2><p class="hint">Choose your plan file. Existing bills and recorded expenses stay intact.</p>
 <label>Budget plan file<input type="file" id="import-file" accept=".json,application/json" required></label>
 <div class="dialog-actions"><button type="button" class="action secondary" data-close>Cancel</button><button class="action primary" type="submit">Import</button></div></form></dialog>
@@ -196,6 +204,8 @@ function spendingRows(items){
 function render(){
  $('month').textContent=monthLabel(view);if(!S.ready)return;
  const b=budgetNumbers(view);
+ $('private-setup').hidden=!!(S.set.loadedPlans||[]).length || Object.keys(S.bills).length>0;
+ $('settings-unlock').hidden=false;
  $('income').textContent=money(b.income);$('income-meta').hidden=b.extra===0;
  $('income-meta').textContent='Regular '+money(b.regular)+' + extra '+money(b.extra);
  $('fixed-total').textContent='−'+money(b.fixedTotal);
@@ -307,6 +317,67 @@ function mergePlan(d){
   return {added,skipped,updated,conflicts,monthly,checksAdded,checksSkipped};
 }
 
+// Generic, on-device initialization. No personal plan or secret is bundled with the app.
+function decodeSetup(raw){
+  const value=raw.trim();
+  if(value.length>35000||! /^[A-Za-z0-9_-]+$/.test(value))throw Error('Invalid setup code');
+  const b64=value.replace(/-/g,'+').replace(/_/g,'/');
+  const p=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64+'='.repeat((4-b64.length%4)%4)),c=>c.charCodeAt(0))));
+  const amount=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e9;
+  if(p.v!==1||typeof p.id!=='string'||! /^[A-Za-z0-9_-]{6,64}$/.test(p.id)||!validMonth(p.month)||!amount(p.income)||!Array.isArray(p.bills)||p.bills.length>250||!Array.isArray(p.checks)||p.checks.length>250)throw Error('Invalid plan');
+  const bills={};
+  p.bills.forEach((entry,i)=>{
+    if(!Array.isArray(entry)||entry.length!==5)throw Error('Invalid bill');
+    const [name,value,day,frequency,category]=entry;
+    if(typeof name!=='string'||!name.trim()||name.length>80||!amount(value)||!Number.isInteger(day)||day<0||day>31||![0,1,2].includes(frequency)||!Number.isInteger(category)||!CATS[category])throw Error('Invalid bill');
+    const freq=['monthly','once','yearly'][frequency],cat=CATS[category];
+    bills['seed-'+i]={name,amount:value,day:day||1,dueUnknown:!day,freq,cat,start:p.month,...(freq==='once'&&cat==='Loans and cards'?{balance:value}:{})};
+  });
+  const checks=p.checks.map((entry,i)=>{
+    if(!Array.isArray(entry)||entry.length!==5)throw Error('Invalid income entry');
+    const [name,value,day,type,unknown]=entry;
+    if(typeof name!=='string'||!name.trim()||name.length>80||!amount(value)||value<=0||!Number.isInteger(day)||day<1||day>dim(p.month)||![0,1].includes(type)||![0,1].includes(unknown))throw Error('Invalid income entry');
+    return {id:p.id+'-check-'+i,name,amount:value,date:p.month+'-'+pad(day),type:type?'temporary':'regular',dateUnknown:!!unknown};
+  });
+  return {id:p.id,app:'billtracker',version:1,planMonth:p.month,bills,set:{income:p.income,cur:'USD',budget:{[p.month]:{checks,spending:[]}}}};
+}
+let unlockInProgress=false;
+function openUnlock(){
+  $('unlock-code').value='';$('unlock-error').hidden=true;
+  if(!$('unlock-dialog').open)$('unlock-dialog').showModal();
+}
+$('unlock-budget').onclick=openUnlock;
+$('settings-unlock').onclick=()=>{$('settings-dialog').close();openUnlock()};
+async function unlockBudget(raw){
+  if(unlockInProgress)return;
+  unlockInProgress=true;$('unlock-submit').disabled=true;$('unlock-error').hidden=true;
+  try{
+    const d=decodeSetup(raw);
+    const loaded=Array.isArray(S.set.loadedPlans)?S.set.loadedPlans:[];
+    if(loaded.includes(d.id)){if($('unlock-dialog').open)$('unlock-dialog').close();toast('Budget already loaded');return;}
+    const {added,updated,conflicts,monthly}=mergePlan(d);
+    if(d.set.cur!==S.set.cur)throw Error('Budget currency differs');
+    const hasData=Object.keys(S.bills).length>0||num(S.set.income)>0||Object.values(S.set.budget||{}).some(m=>m.spending?.length||m.checks?.length);
+    if(hasData&&!confirm('Add the private plan? Existing bills and spending will be kept. Regular income will be updated.'))return;
+    S.bills={...S.bills,...Object.fromEntries([...updated,...added].map(b=>[b.id,b]))};
+    S.set={...S.set,income:d.set.income,budget:{...(S.set.budget||{}),...monthly},loadedPlans:[...loaded,d.id]};
+    if(validMonth(d.planMonth))view=d.planMonth;
+    save();
+    $('unlock-code').value='';if($('unlock-dialog').open)$('unlock-dialog').close();
+    toast(conflicts.length?'Budget loaded; existing bill amounts kept.':'Your budget is ready');
+  }catch(e){
+    openUnlock();$('unlock-error').textContent='Could not load this setup code. Copy it exactly and try again.';$('unlock-error').hidden=false;
+  }finally{unlockInProgress=false;$('unlock-submit').disabled=false;}
+}
+$('unlock-form').onsubmit=e=>{e.preventDefault();unlockBudget($('unlock-code').value)};
+function takeSetupLink(){
+  const url=new URL(location.href),prefix='#setup=';
+  if(!url.hash.startsWith(prefix))return '';
+  const value=url.hash.slice(prefix.length);
+  url.hash='';
+  try{history.replaceState(null,'',url.href)}catch(e){}
+  return value;
+}
 $('import-form').onsubmit=async e=>{e.preventDefault();const file=$('import-file').files[0];if(!file)return;
  try{
  const d=JSON.parse(await file.text()),{added,skipped,updated,conflicts,monthly,checksAdded,checksSkipped}=mergePlan(d);
@@ -354,7 +425,8 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate()});
   window.addEventListener('online',checkAppUpdate);
 }
-boot();
+const pendingSetupCode=takeSetupLink();
+boot().then(()=>{if(pendingSetupCode)unlockBudget(pendingSetupCode)});
 }
 </script>
 </body>
