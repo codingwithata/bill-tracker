@@ -1,5 +1,5 @@
 // Only application files are cached; saved budgets live in localStorage and IndexedDB.
-const CACHE = 'bills-v7';
+const CACHE = 'bills-v8';
 const FILES = ['./', 'index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const root = new URL('./', self.location.href).href;
 self.addEventListener('install', event => {
