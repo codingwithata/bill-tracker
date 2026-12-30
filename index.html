@@ -108,7 +108,7 @@ input,select{min-height:48px;border-radius:12px;background:var(--bg);border:1px 
   <div class="panel" id="spend-list"></div>
 </section>
 </main>
-<p class="footer">Your budget is saved on this device.</p>
+<p class="footer">Your budget is saved on this device. · v7</p>
 </div>
 
 <dialog id="income-dialog"><form id="income-form" class="dialog-body"><h2>Edit income</h2>
@@ -133,7 +133,7 @@ input,select{min-height:48px;border-radius:12px;background:var(--bg);border:1px 
 <div class="dialog-actions"><button type="button" class="action danger push" id="delete-spend" hidden>Delete</button><button type="button" class="action secondary" data-close>Cancel</button><button class="action primary" type="submit">Save</button></div></form></dialog>
 
 <dialog id="settings-dialog"><div class="dialog-body"><h2>Settings</h2>
-<div class="settings-actions"><button class="menu-button" id="settings-import">Import budget plan <span aria-hidden="true">›</span></button><button class="menu-button" id="save-backup">Save backup <span aria-hidden="true">›</span></button><button class="menu-button" id="restore-backup">Restore backup <span aria-hidden="true">›</span></button></div>
+<div class="settings-actions"><button class="menu-button" id="settings-import">Import budget plan <span aria-hidden="true">›</span></button><button class="menu-button" id="refresh-app">Check for updates <span aria-hidden="true">↻</span></button><button class="menu-button" id="save-backup">Save backup <span aria-hidden="true">›</span></button><button class="menu-button" id="restore-backup">Restore backup <span aria-hidden="true">›</span></button></div>
 <input type="file" id="restore-file" accept=".json,application/json" hidden>
 <p class="hint">Import adds missing bills and income without replacing your saved history. Restore replaces your data from a backup.</p>
 <div class="dialog-actions"><button type="button" class="action primary" data-close>Done</button></div></div></dialog>
@@ -333,7 +333,27 @@ $('restore-file').onchange=async e=>{const f=e.target.files[0];e.target.value=''
  const prior=snapshot();apply(d);view=validMonth(d.planMonth)?d.planMonth:initialView();save();$('settings-dialog').close();toast('Backup restored',()=>{apply(prior);save()})
  }catch(err){toast(err.message||'Could not restore backup.')}};
 try{localStorage.removeItem('bt.key')}catch(e){}
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Refresh the app shell without touching any saved budget data.
+let appRegistration;
+const checkAppUpdate=async()=>{try{await appRegistration?.update()}catch(e){}};
+$('refresh-app').onclick=async()=>{
+  $('refresh-app').disabled=true;
+  await Promise.race([checkAppUpdate(),new Promise(resolve=>setTimeout(resolve,2000))]);
+  location.reload();
+};
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  const service=navigator.serviceWorker;
+  const hadController=Boolean(service.controller);
+  service.addEventListener('controllerchange',()=>{
+    if(hadController&&!document.querySelector('dialog[open]'))toast('App update ready. Reopen to refresh.');
+  });
+  service.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    appRegistration=reg;
+    checkAppUpdate();
+  }).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkAppUpdate()});
+  window.addEventListener('online',checkAppUpdate);
+}
 boot();
 }
 </script>
