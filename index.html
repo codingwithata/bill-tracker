@@ -139,7 +139,7 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
     <div class="sh"><h2 id="billh">Bills</h2><button class="btn" id="addb">Add bill</button></div>
     <div id="bills"><p class="skel">Loading…</p></div>
     <p class="ex hide" id="exnote">These are example bills and goals. Edit or delete them any time.</p>
-    <div class="budget-actions"><button class="btn alt" id="merge-top">Import recurring bills</button><button class="btn alt" id="debt-add">Add debt payment</button></div>
+    <div class="budget-actions"><button class="btn alt" id="merge-top">Import budget plan</button><button class="btn alt" id="debt-add">Add debt payment</button></div>
   </section>
   <section>
     <div class="sh"><h2>Monthly budget</h2><button class="btn alt" id="pay-add">Add paycheck</button></div>
@@ -200,19 +200,20 @@ input:focus,select:focus{border-color:var(--ink);outline:none}
   <div class="acts"><span></span><span><button type="button" class="btn alt" data-close>Cancel</button><button class="btn" value="ok">Save</button></span></div>
 </form></dialog>
 <dialog id="dmerge"><form method="dialog" id="fmerge">
-  <h2>Import recurring bills</h2>
-  <p class="meta">Add missing bills from a Bill Tracker backup without removing any existing bills, paid history, savings goals or expenses. Matching names are skipped for you to review.</p>
+  <h2>Import budget plan</h2>
+  <p class="meta">Add missing bills and dated income from a Bill Tracker plan without removing existing bills, paid history, savings goals or expenses. Matching entries are skipped; confirmed due dates can fill previously unknown dates.</p>
   <label class="inline-check"><input type="checkbox" id="merge-income" checked>Use monthly income from the imported file</label>
-  <label class="inline-check"><input type="checkbox" id="merge-dates" checked>Imported due dates are placeholders (confirm them later)</label>
+  <label class="inline-check"><input type="checkbox" id="merge-dates" checked>Treat dates without confirmation as placeholders</label>
+  <label class="inline-check"><input type="checkbox" id="merge-plan" checked>Include one-time bills and monthly income entries</label>
   <label>Bill Tracker JSON file<input type="file" id="merge-file" accept=".json,application/json" required></label>
-  <div class="acts"><span></span><span><button type="button" class="btn alt" data-close>Cancel</button><button class="btn" value="ok">Import bills</button></span></div>
+  <div class="acts"><span></span><span><button type="button" class="btn alt" data-close>Cancel</button><button class="btn" value="ok">Import plan</button></span></div>
 </form></dialog>
 <dialog id="dset"><form method="dialog" id="fset">
   <h2>Income and settings</h2>
   <label>Regular monthly take-home pay (fallback when no regular checks are entered)<input id="s-income" type="number" inputmode="decimal" step="0.01" min="0" required></label>
   <label>Currency<select id="s-cur"></select></label>
   <div class="bk"><b>Backup</b><p id="bkinfo">Save a backup file to iCloud Drive or Files, in case you change phones or delete the app.</p>
-    <div class="row3"><button type="button" class="btn alt" id="s-back">Save backup</button><button type="button" class="btn alt" id="s-rest">Restore backup</button><button type="button" class="btn alt" id="s-merge">Import recurring bills</button></div>
+    <div class="row3"><button type="button" class="btn alt" id="s-back">Save backup</button><button type="button" class="btn alt" id="s-rest">Restore backup</button><button type="button" class="btn alt" id="s-merge">Import budget plan</button></div>
     <input type="file" id="s-file" accept=".json,application/json" class="hide"></div>
   <div class="acts"><button type="button" class="btn del" id="s-wipe">Delete all data</button><span><button type="button" class="btn alt" data-close>Cancel</button><button class="btn" value="ok">Save</button></span></div>
 </form></dialog>
@@ -268,13 +269,14 @@ function forecastWindows(ym,bills,plan,regular,spending,opening){
 }
 function writeBudget(ym,changes){api.putSet({...S.set,budget:{...(S.set.budget||{}),[ym]:{...monthBudget(ym),...changes}}})}
 function entryRows(items,kind){
-  return items.map(x=>`<div class="budget-row"><button class="ed" data-entry="${esc(x.id)}" data-kind="${kind}"><span class="nm">${esc(x.name)}</span><span class="meta">${esc(dateLabel(x.date))} · ${esc(kind==='checks'?(x.type==='temporary'?'Temporary income':'Regular income'):x.type)}</span></button><span>${esc(money(x.amount))}</span></div>`).join('');
+  return items.map(x=>`<div class="budget-row"><button class="ed" data-entry="${esc(x.id)}" data-kind="${kind}"><span class="nm">${esc(x.name)}</span><span class="meta">${esc(x.dateUnknown?'Confirm date (est. '+dateLabel(x.date)+')':dateLabel(x.date))} · ${esc(kind==='checks'?(x.type==='temporary'?'Temporary income':'Regular income'):x.type)}</span></button><span>${esc(money(x.amount))}</span></div>`).join('');
 }
 function renderBudget(ym,bills,plan,b){
   const opening=monthBudget(ym).opening;
   const unknown=bills.some(x=>x.dueUnknown);
-  const dated=b.regular.length>0 && opening!==undefined && opening!==null && !unknown;
-  const windows=dated?forecastWindows(ym,bills,plan,b.regular,b.spending,Math.max(0,num(opening))):[];
+  const checkDatesUnknown=b.checks.some(x=>x.dateUnknown);
+  const dated=b.regular.length>0 && opening!==undefined && opening!==null && !unknown && !checkDatesUnknown;
+  const windows=dated?forecastWindows(ym,bills,plan,b.checks,b.spending,Math.max(0,num(opening))):[];
   const fmtDay=d=>dateLabel(ym+'-'+pad(d));
   const debtKnown=bills.filter(x=>x.cat==='Loans and cards'&&x.balance!==undefined&&x.balance!==null);
   $('budget').innerHTML=`<div class="budget-card">
@@ -282,6 +284,7 @@ function renderBudget(ym,bills,plan,b){
     <p class="meta">${b.regular.length?'Based on the regular paychecks entered for this month. Enter all expected checks.':'Using your regular monthly take-home pay from Settings.'}</p>
     <div class="budget-line"><span>Temporary income (separate)</span><b>${esc(money(b.extra))}</b></div>
     <div class="budget-line"><span>Fixed bills &amp; scheduled payments</span><b>${esc(money(b.total))}</b></div>
+    <div class="budget-line"><span>Total scheduled debt payments</span><b>${esc(money(b.debtDue))}</b></div>
     <div class="budget-line"><span>Remaining scheduled debt payments</span><b>${esc(money(b.debtUnpaid))}</b></div>
     ${debtKnown.length?`<div class="budget-line"><span>Entered outstanding debt balances</span><b>${esc(money(debtKnown.reduce((a,x)=>a+num(x.balance),0)))}</b></div><p class="meta">Only balances you entered; not added again to monthly expenses.</p>`:''}
     <div class="budget-line"><span>Planned savings</span><b>${esc(money(plan))}</b></div>
@@ -292,7 +295,7 @@ function renderBudget(ym,bills,plan,b){
   </div>
   <div class="budget-card"><h3>Paycheck forecast</h3><div class="budget-line"><span>Opening cash</span><b>${opening===undefined||opening===null?'Not set':esc(money(opening))}</b></div>
   <button class="btn alt" id="opening-btn">Set opening cash</button>
-  ${dated?windows.map(w=>`<div class="budget-row"><div style="flex:1"><b>${esc(fmtDay(w.start))} – ${esc(fmtDay(w.end))}</b><div class="meta">Regular income ${esc(money(w.income))} · planned outflow ${esc(money(w.out))}</div>${w.lowest<0?`<div class="meta warn">Projected cash shortfall of ${esc(money(-w.lowest))} during period</div>`:''}</div><span class="${w.balance<0?'warn':''}">${esc(money(w.balance))}</span></div>`).join('')+`<p class="meta">End-of-period projected cash. Assumes regular pay arrives before same-day bills; all bills are modeled on their due dates. Temporary income excluded. Savings reserved on day one. Only as accurate as the dates and amounts entered.</p>`:`<p class="meta">Enter all regular paychecks with dates, opening cash and actual bill due dates to calculate cash through each payday.${unknown?' Some imported bill dates still need confirmation.':''}</p>`}
+  ${dated?windows.map(w=>`<div class="budget-row"><div style="flex:1"><b>${esc(fmtDay(w.start))} – ${esc(fmtDay(w.end))}</b><div class="meta">Income ${esc(money(w.income))} · planned outflow ${esc(money(w.out))}</div>${w.lowest<0?`<div class="meta warn">Projected cash shortfall of ${esc(money(-w.lowest))} during period</div>`:''}</div><span class="${w.balance<0?'warn':''}">${esc(money(w.balance))}</span></div>`).join('')+`<p class="meta">End-of-period projected cash. Assumes regular pay arrives before same-day bills; all bills are modeled on their due dates. Includes only the regular and temporary income entered for this month. Savings reserved on day one. Only as accurate as the dates and amounts entered.</p>`:`<p class="meta">Enter all regular paychecks with dates, opening cash and actual bill due dates to calculate cash through each payday.${unknown?' Some imported bill dates still need confirmation.':''}${checkDatesUnknown?' Some paycheck dates still need confirmation.':''}</p>`}
   </div>`;
   $('spending').innerHTML=`<div class="budget-card"><div class="budget-line"><span>Logged this month</span><b>${esc(money(b.spent))}</b></div>${b.spending.length?entryRows(b.spending,'spending'):'<p class="meta">Log groceries, gas, dining and other non-recurring expenses here.</p>'}</div>`;
 }
@@ -319,15 +322,17 @@ function render(){
   const nPaid=bills.filter(b=>b.paid?.[view]).length;
   const plan=goals.reduce((a,g)=>{const left=num(g.target)-savedUpTo(g,view);return a+Math.max(0,Math.min(num(g.monthly),left))},0);
   const budget=budgetNumbers(view,bills,plan);
-  const {inc,free,spent}=budget;
+  const {inc,free,spent,extra}=budget;
+  const available=free+extra;
 
   if(!S.ready){return}
-  $('free').textContent=money(free,0);
-  $('free').classList.toggle('neg',free<0);
-  $('freesub').textContent=inc?`From ${money(inc,0)} regular income, after ${money(total,0)} in bills, ${money(plan,0)} planned savings and ${money(spent,0)} variable spending.`+(free<0?' You are over budget this month.':''):'Add regular pay in Settings or enter your dated paychecks to see what is left.';
+  $('freelbl').textContent=extra?'Remaining budget including temporary income':(cur?'Free to spend this month':'Free to spend in '+ymLabel(view,{month:'long'}));
+  $('free').textContent=money(available,0);
+  $('free').classList.toggle('neg',available<0);
+  $('freesub').textContent=(inc||extra)?`From ${money(inc,0)} regular income${extra?' + '+money(extra,0)+' temporary income':''}, after ${money(total,0)} in bills, ${money(plan,0)} planned savings and ${money(spent,0)} variable spending.`+(available<0?' You are over budget this month.':''):'Add regular pay in Settings or enter your dated paychecks to see what is left.';
   renderBudget(view,bills,plan,budget);
-  const base=Math.max(inc,total+plan+spent,1);
-  const seg=[['p',paid,'Paid'],['u',total-paid,'Bills to pay'],['s',plan,'Savings'],['v',spent,'Spent'],['f',Math.max(0,free),'Free']];
+  const base=Math.max(inc+extra,total+plan+spent,1);
+  const seg=[['p',paid,'Paid'],['u',total-paid,'Bills to pay'],['s',plan,'Savings'],['v',spent,'Spent'],['f',Math.max(0,available),'Free']];
   $('split').innerHTML=seg.map(([c,v,l])=>{const w=v/base*100;return w>0?`<div class="${c}" style="width:${w}%">${w>16?esc(l):''}</div>`:''}).join('');
   $('facts').innerHTML=bills.length?`<span><b>${nPaid} of ${bills.length}</b> bills paid</span><span><b>${esc(money(total-paid))}</b> left to pay</span><span><b>${esc(money(goals.reduce((a,g)=>a+num(g.deposits?.[view]),0)))}</b> saved this month</span>`:'';
 
@@ -441,36 +446,57 @@ $('entry-delete').onclick=()=>{if(!editEntry)return;const x=editEntry,kind=entry
 let openingMonth=null;
 function openOpening(){openingMonth=view;$('opening-amount').value=monthBudget(view).opening??'';$('dopening').showModal()}
 $('fopening').onsubmit=e=>{e.preventDefault();const value=$('opening-amount').value;writeBudget(openingMonth,{opening:value===''?null:Math.max(0,num(value))});$('dopening').close();toast('Opening cash saved')};
-function openMerge(){$('merge-file').value='';$('merge-income').checked=true;$('merge-dates').checked=true;$('dmerge').showModal()}
+function openMerge(){$('merge-file').value='';$('merge-income').checked=true;$('merge-dates').checked=true;$('merge-plan').checked=true;$('dmerge').showModal()}
 function billName(s){return String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().replace(/ (bill|membership|note|payment|loan)$/,'')}
-function mergePlan(d,markUnknown){
+function mergePlan(d,markUnknown,includePlan){
   if(d.app!=='billtracker'||!d.bills||typeof d.bills!=='object'||Array.isArray(d.bills))throw Error('Not a Bill Tracker backup');
-  const added=[],skipped=[],names=new Set(Object.values(S.bills).map(b=>billName(b.name)));
+  const added=[],skipped=[],updated=[],conflicts=[];
+  const existing=Object.values(S.bills).slice();
   for(const raw of Object.values(d.bills)){
     if(!raw||typeof raw.name!=='string'||!raw.name.trim()||!Number.isFinite(Number(raw.amount))||Number(raw.amount)<0||!Number.isInteger(Number(raw.day))||Number(raw.day)<1||Number(raw.day)>31||!['monthly','yearly','once'].includes(raw.freq)||!/^\d{4}-(0[1-9]|1[0-2])$/.test(raw.start||''))throw Error('A bill has invalid details');
-    if(raw.freq!=='monthly')continue;
+    if(raw.freq!=='monthly'&&!(includePlan&&raw.freq==='once'))continue;
     const key=billName(raw.name);
-    if(names.has(key)){skipped.push(raw.name);continue}
-    names.add(key);
-    const b={id:uid(),name:raw.name.trim().slice(0,60),amount:Number(raw.amount),day:Number(raw.day),freq:'monthly',cat:CATS.includes(raw.cat)?raw.cat:'Other',start:raw.start,paid:{},created:new Date().toISOString(),dueUnknown:!!(markUnknown||raw.dueUnknown)};
+    const match=existing.find(b=>billName(b.name)===key&&(raw.freq==='monthly'?b.freq==='monthly':applies(b,raw.start)));
+    if(match){
+      skipped.push(raw.name);
+      if(num(match.amount)!==Number(raw.amount))conflicts.push(raw.name+' (existing '+money(match.amount)+', file '+money(raw.amount)+')');
+      if(match.dueUnknown&&raw.dueUnknown===false&&match.freq===raw.freq){updated.push({...match,day:Number(raw.day),dueUnknown:false});}
+      continue;
+    }
+    const unknown=typeof raw.dueUnknown==='boolean'?raw.dueUnknown:!!markUnknown;
+    const b={id:uid(),name:raw.name.trim().slice(0,60),amount:Number(raw.amount),day:Number(raw.day),freq:raw.freq,cat:CATS.includes(raw.cat)?raw.cat:'Other',start:raw.start,paid:{},created:new Date().toISOString(),dueUnknown:unknown};
     if(b.cat==='Loans and cards'&&raw.balance!==undefined&&raw.balance!==null&&Number.isFinite(Number(raw.balance))&&Number(raw.balance)>=0)b.balance=Number(raw.balance);
-    added.push(b);
+    existing.push(b);added.push(b);
   }
-  return {added,skipped};
+  const monthly={};let checksAdded=0,checksSkipped=0;
+  if(includePlan){
+    for(const [ym,plan] of Object.entries(d.set?.budget||{})){
+      if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)||!Array.isArray(plan?.checks))continue;
+      const old=monthBudget(ym),checks=monthEntries(ym,'checks');
+      for(const x of plan.checks){
+        if(!x||typeof x.name!=='string'||!x.name.trim()||!Number.isFinite(Number(x.amount))||Number(x.amount)<=0||!['regular','temporary'].includes(x.type)||typeof x.date!=='string'||x.date.slice(0,7)!==ym||!/^\d{4}-\d{2}-\d{2}$/.test(x.date)||dateDay(x.date)<1||dateDay(x.date)>dim(ym))throw Error('A paycheck has invalid details');
+        if(checks.some(c=>c.id===x.id||(c.date===x.date&&c.type===x.type&&num(c.amount)===Number(x.amount)))){checksSkipped++;continue;}
+        checks.push({id:typeof x.id==='string'&&x.id?x.id.slice(0,100):uid(),name:x.name.trim().slice(0,80),date:x.date,amount:Number(x.amount),type:x.type,dateUnknown:!!x.dateUnknown});checksAdded++;
+      }
+      monthly[ym]={...old,checks};
+    }
+  }
+  return {added,skipped,updated,conflicts,monthly,checksAdded,checksSkipped};
 }
 $('fmerge').onsubmit=async e=>{e.preventDefault();const file=$('merge-file').files[0];if(!file)return;
   try{
-    const d=JSON.parse(await file.text()),{added,skipped}=mergePlan(d,$('merge-dates').checked);
+    const d=JSON.parse(await file.text()),includePlan=$('merge-plan').checked,{added,skipped,updated,conflicts,monthly,checksAdded,checksSkipped}=mergePlan(d,$('merge-dates').checked,includePlan);
     const useIncome=$('merge-income').checked&&typeof d.set?.income==='number'&&Number.isFinite(d.set.income)&&d.set.income>=0;
-    if(useIncome&&d.set?.cur&&d.set.cur!==S.set.cur)throw Error('Imported currency does not match; change currency in Settings before importing.');
-    const details=`Add ${added.length} recurring bills; skip ${skipped.length} matching names.`+(skipped.length?'\nSkipped: '+skipped.join(', '):'')+(useIncome?'\nSet regular monthly income to '+money(d.set.income)+'.':'')+'\nYour current payment history, savings and expenses stay unchanged.';
+    if((useIncome||checksAdded||added.length)&&d.set?.cur&&d.set.cur!==S.set.cur)throw Error('Imported currency does not match; change currency in Settings before importing.');
+    const details=`Add ${added.length} bills and ${checksAdded} income entries; skip ${skipped.length} matching bills and ${checksSkipped} duplicate income entries.`+(updated.length?'\nConfirm '+updated.length+' previously unknown due dates.':'')+(skipped.length?'\nSkipped bills: '+skipped.join(', '):'')+(conflicts.length?'\nReview amounts: '+conflicts.join('; '):'')+(useIncome?'\nSet regular monthly income to '+money(d.set.income)+'.':'')+'\nYour current payment history, savings and expenses stay unchanged.';
     if(!confirm(details))return;
     const prevBills=S.bills,prevSet=S.set;
-    S.bills={...S.bills,...Object.fromEntries(added.map(b=>[b.id,b]))};
-    if(useIncome)S.set={...S.set,income:d.set.income};
-    if(added.length&&added.every(b=>b.start===added[0].start))view=added[0].start;
-    persist();render();$('dmerge').close();toast('Imported '+added.length+' bills'+(skipped.length?' · '+skipped.length+' skipped':''),'Undo',()=>{S.bills=prevBills;S.set=prevSet;persist();render()});
-  }catch(err){toast(err.message||'Could not import that backup.')}
+    S.bills={...S.bills,...Object.fromEntries([...updated,...added].map(b=>[b.id,b]))};
+    S.set={...S.set,...(useIncome?{income:d.set.income}:{}),budget:{...(S.set.budget||{}),...monthly}};
+    if(typeof d.planMonth==='string'&&/^\d{4}-(0[1-9]|1[0-2])$/.test(d.planMonth))view=d.planMonth;
+    else if(added.length&&added.every(b=>b.start===added[0].start))view=added[0].start;
+    persist();render();$('dmerge').close();toast('Imported '+added.length+' bills and '+checksAdded+' income entries','Undo',()=>{S.bills=prevBills;S.set=prevSet;persist();render()});
+  }catch(err){toast(err.message||'Could not import that plan.')}
 };
 $('merge-top').onclick=()=>S.ready&&openMerge();$('s-merge').onclick=()=>{$('dset').close();openMerge()};
 $('pay-add').onclick=()=>S.ready&&openEntry('checks');$('spend-add').onclick=()=>S.ready&&openEntry('spending');
@@ -551,7 +577,7 @@ function markBk(){try{localStorage.setItem('bt.bk',String(Date.now()))}catch(e){
 function showBk(){let t=0;try{t=+localStorage.getItem('bt.bk')||0}catch(e){}$('bkinfo').textContent=t?'Last backup: '+new Date(t).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})+'. Save one now and then, in case you change phones or delete the app.':'Save a backup file to iCloud Drive or Files, in case you change phones or delete the app.'}
 $('s-rest').onclick=()=>$('s-file').click();
 $('s-file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(d.app!=='billtracker')throw 0;if(!confirm('Restore this backup? This replaces your current bills, payment history, savings and budget data. Use Import recurring bills to add bills without replacing existing data.'))return;const prev={bills:S.bills,goals:S.goals,set:S.set};
+  try{const d=JSON.parse(await f.text());if(d.app!=='billtracker')throw 0;if(!confirm('Restore this backup? This replaces your current bills, payment history, savings and budget data. Use Import budget plan to add bills without replacing existing data.'))return;const prev={bills:S.bills,goals:S.goals,set:S.set};
     apply(d);persist();render();$('dset').close();toast('Backup restored','Undo',()=>{apply(prev);persist();render()})}
   catch(err){toast('That file isn’t a Bill tracker backup.')}};
 $('setb').addEventListener('click',showBk);
